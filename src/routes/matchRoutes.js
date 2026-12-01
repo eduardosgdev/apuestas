@@ -7,5 +7,6 @@ const matchRoutes = express.Router();
 matchRoutes.post('/', authMiddleware(true), createMatch);
 matchRoutes.get('/teammatch/:id', getTeamMatches)
 matchRoutes.get('/matchteams', getMatchBetweenTeams)
+matchRoutes.get('/all', getAllMatches);
 
 export default matchRoutes;

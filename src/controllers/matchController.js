@@ -318,3 +318,27 @@ export const getMatchBetweenTeams = async (req, res) => {
 
 };
 
+export const getAllMatches = async (req, res) => {
+    try {
+
+        const encuentros = await matchModel.find()
+            .populate("team1")
+            .populate("team2")
+            .sort({ createdAt: -1 });
+
+        return res.status(200).json({
+            success: true,
+            total: encuentros.length,
+            matchs: encuentros
+        });
+
+    } catch (error) {
+        console.error("ERROR GET ALL MATCHES:", error);
+
+        return res.status(500).json({
+            success: false,
+            message: "Error al obtener todos los encuentros",
+            error: error.message
+        });
+    }
+};
