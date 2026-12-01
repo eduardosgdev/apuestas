@@ -1,5 +1,5 @@
 import express from "express";
-import { createMatch , getTeamMatches,getMatchBetweenTeams} from "../controllers/matchController.js";
+import { createMatch , getTeamMatches,getMatchBetweenTeams,getAllMatches} from "../controllers/matchController.js";
 import { authMiddleware } from "../middelwares/authMiddelware.js";
 
 const matchRoutes = express.Router();
