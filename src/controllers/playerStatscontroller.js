@@ -339,9 +339,6 @@ export const createStatsPLayer = async (req, res) => {
 
 export const getPlayerStatsByTeamMatches = async (req, res) => {
     try {
-        const { equipoId } = req.params;
-
-        // Recibimos los IDs de los partidos y jugadores
         const { matches, players } = req.body;
 
         if (!Array.isArray(matches) || !Array.isArray(players)) {
@@ -350,6 +347,19 @@ export const getPlayerStatsByTeamMatches = async (req, res) => {
             });
         }
 
+        // 1. Comprobar que los partidos recuperan las puntuaciones
+        const partidos = await matchModel.find({
+            _id: { $in: matches }
+        })
+        .populate("team1", "puntuacion")
+        .populate("team2", "puntuacion");
+
+        console.log(
+            "PARTIDOS CON PUNTUACIONES:",
+            JSON.stringify(partidos.slice(0, 2), null, 2)
+        );
+
+        // 2. Recuperar estadísticas de los jugadores
         const estadisticas = await playerStatsModel.find({
             match: { $in: matches },
             player: { $in: players }
@@ -369,12 +379,20 @@ export const getPlayerStatsByTeamMatches = async (req, res) => {
             ]
         });
 
+        // 3. Comprobar los datos que llegan en las estadísticas
+        console.log(
+            "ESTADÍSTICAS CON PUNTUACIONES:",
+            JSON.stringify(estadisticas.slice(0, 2), null, 2)
+        );
+
         res.status(200).json({
             total: estadisticas.length,
             estadisticas
         });
 
     } catch (error) {
+        console.error("ERROR COMPARATIVA:", error);
+
         res.status(500).json({
             message: "Error al obtener las estadísticas de los jugadores",
             error: error.message
