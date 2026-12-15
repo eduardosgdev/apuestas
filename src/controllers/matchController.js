@@ -4,21 +4,39 @@ import matchModel from "../models/matchModel.js";
 import teamModel from "../models/teamModels.js";
 
 
+
+
 export const createMatch = async (req, res) => {
-    
+
     const {
         competicion,
         temporada,
         team1,
         team2,
+
         golesteam1,
         golesteam2,
+
         cornersteam1,
         cornersteam2,
+
+        faltasTeam1,
+        faltasTeam2,
+
+        jugadoresConFaltasTeam1,
+        jugadoresConFaltasTeam2,
+
+        tirosTotalesTeam1,
+        tirosTotalesTeam2,
+
+        tirosPuertaTeam1,
+        tirosPuertaTeam2,
+
         estiloofteam1,
         estiloofteam2,
         estilodefteam1,
         estilodefteam2
+
     } = req.body;
 
 
@@ -38,14 +56,27 @@ export const createMatch = async (req, res) => {
 
 
     // ==========================================
-    // 2. VALIDAR GOLES Y CÓRNERS
+    // 2. VALIDAR ESTADÍSTICAS DEL PARTIDO
     // ==========================================
 
     const valoresPartido = [
         golesteam1,
         golesteam2,
+
         cornersteam1,
-        cornersteam2
+        cornersteam2,
+
+        faltasTeam1,
+        faltasTeam2,
+
+        jugadoresConFaltasTeam1,
+        jugadoresConFaltasTeam2,
+
+        tirosTotalesTeam1,
+        tirosTotalesTeam2,
+
+        tirosPuertaTeam1,
+        tirosPuertaTeam2
     ];
 
     if (
@@ -56,13 +87,41 @@ export const createMatch = async (req, res) => {
         )
     ) {
         return res.status(400).json({
-            error: "Los goles y córners deben ser números enteros no negativos"
+            error: "Todas las estadísticas deben ser números enteros no negativos"
         });
     }
 
 
     // ==========================================
-    // 3. INICIAR TRANSACCIÓN
+    // 3. VALIDAR NÚMERO DE JUGADORES CON FALTAS
+    // ==========================================
+
+    if (
+        jugadoresConFaltasTeam1 > 18 ||
+        jugadoresConFaltasTeam2 > 18
+    ) {
+        return res.status(400).json({
+            error: "El número de jugadores con faltas no puede superar 18"
+        });
+    }
+
+
+    // ==========================================
+    // 4. VALIDAR COHERENCIA DE LOS TIROS
+    // ==========================================
+
+    if (
+        tirosPuertaTeam1 > tirosTotalesTeam1 ||
+        tirosPuertaTeam2 > tirosTotalesTeam2
+    ) {
+        return res.status(400).json({
+            error: "Los tiros a puerta no pueden superar los tiros totales"
+        });
+    }
+
+
+    // ==========================================
+    // 5. INICIAR TRANSACCIÓN
     // ==========================================
 
     const session = await mongoose.startSession();
@@ -75,7 +134,7 @@ export const createMatch = async (req, res) => {
 
 
             // ==========================================
-            // 4. COMPROBAR QUE EXISTEN LOS EQUIPOS
+            // 6. COMPROBAR QUE EXISTEN LOS EQUIPOS
             // ==========================================
 
             const equipos = await teamModel.find({
@@ -90,7 +149,7 @@ export const createMatch = async (req, res) => {
 
 
             // ==========================================
-            // 5. CREAR EL ENCUENTRO
+            // 7. CREAR EL ENCUENTRO
             // ==========================================
 
             const [match] = await matchModel.create(
@@ -107,11 +166,24 @@ export const createMatch = async (req, res) => {
                     cornersteam1,
                     cornersteam2,
 
+                    faltasTeam1,
+                    faltasTeam2,
+
+                    jugadoresConFaltasTeam1,
+                    jugadoresConFaltasTeam2,
+
+                    tirosTotalesTeam1,
+                    tirosTotalesTeam2,
+
+                    tirosPuertaTeam1,
+                    tirosPuertaTeam2,
+
                     estiloofteam1,
                     estiloofteam2,
 
                     estilodefteam1,
                     estilodefteam2
+
                 }],
                 { session }
             );
@@ -120,7 +192,7 @@ export const createMatch = async (req, res) => {
 
 
             // ==========================================
-            // 6. DETERMINAR RESULTADO
+            // 8. DETERMINAR RESULTADO
             // ==========================================
 
             const ganaTeam1 = golesteam1 > golesteam2;
@@ -129,7 +201,7 @@ export const createMatch = async (req, res) => {
 
 
             // ==========================================
-            // 7. ACTUALIZAR TEAM1
+            // 9. ACTUALIZAR TEAM1
             // ==========================================
 
             await teamModel.updateOne(
@@ -157,7 +229,7 @@ export const createMatch = async (req, res) => {
 
 
             // ==========================================
-            // 8. ACTUALIZAR TEAM2
+            // 10. ACTUALIZAR TEAM2
             // ==========================================
 
             await teamModel.updateOne(
@@ -187,7 +259,7 @@ export const createMatch = async (req, res) => {
 
 
         // ==========================================
-        // 9. RESPUESTA EXITOSA
+        // 11. RESPUESTA EXITOSA
         // ==========================================
 
         return res.status(201).json({
@@ -220,6 +292,8 @@ export const createMatch = async (req, res) => {
     }
 
 };
+
+
 
 
 export const getTeamMatches = async(req,res) =>{

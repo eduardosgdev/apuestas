@@ -55,6 +55,31 @@ const matchSchema = mongoose.Schema({
             type: Number,
             default: 0
         },
+
+    faltasTeam1: { type: Number, default: 0 },
+    faltasTeam2: { type: Number, default: 0 },
+
+    jugadoresConFaltasTeam1: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 18
+    },
+    jugadoresConFaltasTeam2: {
+        type: Number,
+        default: 0,
+        min: 0,
+        max: 18
+    },
+        
+     // Tiros totales
+    tirosTotalesTeam1: { type: Number, default: 0 },
+    tirosTotalesTeam2: { type: Number, default: 0 },
+        
+    // Tiros a puerta
+       tirosPuertaTeam1: { type: Number, default: 0 },
+    tirosPuertaTeam2: { type: Number, default: 0 },
+
      estadisticasRegistradas: {
             type: Boolean,
             default: false

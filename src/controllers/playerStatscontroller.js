@@ -9,13 +9,20 @@ import matchModel from "../models/matchModel.js";
 // ==========================================
 
 
+
 export const createStatsPLayer = async (req, res) => {
+
     const session = await mongoose.startSession();
 
     try {
+
         const { match, estadisticas } = req.body;
 
-        // Validar ID del encuentro
+
+        // ==========================================
+        // 1. VALIDAR ID DEL ENCUENTRO
+        // ==========================================
+
         if (!mongoose.isValidObjectId(match)) {
             return res.status(400).json({
                 success: false,
@@ -23,7 +30,11 @@ export const createStatsPLayer = async (req, res) => {
             });
         }
 
-        // Validar array de estadísticas
+
+        // ==========================================
+        // 2. VALIDAR ARRAY DE ESTADÍSTICAS
+        // ==========================================
+
         if (!Array.isArray(estadisticas) || estadisticas.length === 0) {
             return res.status(400).json({
                 success: false,
@@ -31,10 +42,16 @@ export const createStatsPLayer = async (req, res) => {
             });
         }
 
-        // Validar estadísticas individuales
-        const campos = [
+
+        // ==========================================
+        // 3. VALIDAR ESTADÍSTICAS INDIVIDUALES
+        // ==========================================
+
+        const camposEnteros = [
+            "minutosjugados",
             "goles",
             "asistencias",
+            "tirostotales",
             "tirospuerta",
             "faltascometidaspartido",
             "faltasrecibidaspartido"
@@ -49,7 +66,11 @@ export const createStatsPLayer = async (req, res) => {
                 });
             }
 
-            for (const campo of campos) {
+
+            // Validar campos enteros no negativos
+
+            for (const campo of camposEnteros) {
+
                 if (
                     !Number.isInteger(stat[campo]) ||
                     stat[campo] < 0
@@ -60,9 +81,57 @@ export const createStatsPLayer = async (req, res) => {
                     });
                 }
             }
+
+
+            // Validar minutos jugados
+
+            if (stat.minutosjugados > 120) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Los minutos jugados no pueden superar 120"
+                });
+            }
+
+
+            // Validar titular
+
+            if (typeof stat.titular !== "boolean") {
+                return res.status(400).json({
+                    success: false,
+                    message: "El campo titular debe ser verdadero o falso"
+                });
+            }
+
+
+            // Validar valoración
+
+            if (
+                !Number.isFinite(stat.valoracion) ||
+                stat.valoracion < 0 ||
+                stat.valoracion > 10
+            ) {
+                return res.status(400).json({
+                    success: false,
+                    message: "La valoración debe estar entre 0 y 10"
+                });
+            }
+
+
+            // Validar coherencia de los tiros
+
+            if (stat.tirospuerta > stat.tirostotales) {
+                return res.status(400).json({
+                    success: false,
+                    message: "Los tiros a puerta no pueden superar los tiros totales"
+                });
+            }
         }
 
-        // Evitar jugadores repetidos
+
+        // ==========================================
+        // 4. EVITAR JUGADORES REPETIDOS
+        // ==========================================
+
         const jugadoresIds = estadisticas.map(stat =>
             String(stat.player)
         );
@@ -74,9 +143,18 @@ export const createStatsPLayer = async (req, res) => {
             });
         }
 
+
+        // ==========================================
+        // 5. INICIAR TRANSACCIÓN
+        // ==========================================
+
         await session.withTransaction(async () => {
 
-            // 1. Comprobar que existe el encuentro
+
+            // ==========================================
+            // 6. COMPROBAR QUE EXISTE EL ENCUENTRO
+            // ==========================================
+
             const encuentro = await matchModel.findById(match)
                 .session(session);
 
@@ -90,7 +168,11 @@ export const createStatsPLayer = async (req, res) => {
                 );
             }
 
-            // 2. Comprobar que existen todos los jugadores
+
+            // ==========================================
+            // 7. COMPROBAR QUE EXISTEN LOS JUGADORES
+            // ==========================================
+
             const jugadores = await playerModel.find({
                 _id: { $in: jugadoresIds }
             }).session(session);
@@ -99,7 +181,11 @@ export const createStatsPLayer = async (req, res) => {
                 throw new Error("Uno o varios jugadores no existen");
             }
 
-            // 3. Comprobar que pertenecen a los equipos del encuentro
+
+            // ==========================================
+            // 8. COMPROBAR QUE PERTENECEN A LOS EQUIPOS
+            // ==========================================
+
             const equiposValidos = [
                 String(encuentro.team1),
                 String(encuentro.team2)
@@ -115,7 +201,11 @@ export const createStatsPLayer = async (req, res) => {
                 );
             }
 
-            // 4. Bloquear el encuentro para evitar duplicados
+
+            // ==========================================
+            // 9. BLOQUEAR EL ENCUENTRO
+            // ==========================================
+
             const encuentroActualizado = await matchModel.findOneAndUpdate(
                 {
                     _id: match,
@@ -138,15 +228,33 @@ export const createStatsPLayer = async (req, res) => {
                 );
             }
 
-            // 5. Crear registros individuales en PlayerStats
+
+            // ==========================================
+            // 10. CREAR REGISTROS EN PLAYERSTATS
+            // ==========================================
+
             const nuevosRegistros = estadisticas.map(stat => ({
+
                 player: stat.player,
                 match,
+
+                // Participación
+                minutosjugados: stat.minutosjugados,
+                titular: stat.titular,
+
+                // Rendimiento ofensivo
                 goles: stat.goles,
                 asistencias: stat.asistencias,
+                tirostotales: stat.tirostotales,
                 tirospuerta: stat.tirospuerta,
+
+                // Rendimiento disciplinario
                 faltascometidaspartido: stat.faltascometidaspartido,
-                faltasrecibidaspartido: stat.faltasrecibidaspartido
+                faltasrecibidaspartido: stat.faltasrecibidaspartido,
+
+                // Valoración
+                valoracion: stat.valoracion
+
             }));
 
             await playerStatsModel.insertMany(
@@ -154,19 +262,27 @@ export const createStatsPLayer = async (req, res) => {
                 { session }
             );
 
-            // 6. Actualizar estadísticas acumuladas en Player
+
+            // ==========================================
+            // 11. ACTUALIZAR ESTADÍSTICAS ACUMULADAS
+            // ==========================================
+
             for (const stat of estadisticas) {
 
                 const actualizacion = await playerModel.updateOne(
                     { _id: stat.player },
                     {
                         $inc: {
+
                             encuentros: 1,
+
                             goles: stat.goles,
                             asistencias: stat.asistencias,
                             tirospuerta: stat.tirospuerta,
+
                             faltascometidas: stat.faltascometidaspartido,
                             faltasrecibidas: stat.faltasrecibidaspartido
+
                         }
                     },
                     { session }
@@ -178,16 +294,28 @@ export const createStatsPLayer = async (req, res) => {
                     );
                 }
             }
+
         });
 
+
+        // ==========================================
+        // 12. RESPUESTA EXITOSA
+        // ==========================================
+
         return res.status(201).json({
+
             success: true,
             message: "Estadísticas registradas y acumulados actualizados correctamente"
+
         });
+
 
     } catch (error) {
 
-        console.error("ERROR AL REGISTRAR ESTADÍSTICAS:", error);
+        console.error(
+            "ERROR AL REGISTRAR ESTADÍSTICAS:",
+            error
+        );
 
         return res.status(400).json({
             success: false,
@@ -195,9 +323,13 @@ export const createStatsPLayer = async (req, res) => {
         });
 
     } finally {
+
         await session.endSession();
+
     }
+
 };
+
 
 
 
