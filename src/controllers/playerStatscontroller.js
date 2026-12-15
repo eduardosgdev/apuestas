@@ -378,7 +378,7 @@ export const getPlayerStatsByMatch = async (req, res) => {
         const estadisticas = await playerStatsModel.find({
             match: matchId
         })
-        .select('player goles asistencias tirospuerta faltascometidaspartido faltasrecibidaspartido');
+        .select('player minutosjugados titular goles asistencias tirostotales tirospuerta faltascometidaspartido faltasrecibidaspartido valoracion');
 
         return res.status(200).json({
             total: estadisticas.length,
