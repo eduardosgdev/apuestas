@@ -355,7 +355,19 @@ export const getPlayerStatsByTeamMatches = async (req, res) => {
             player: { $in: players }
         })
         .populate("player")
-        .populate("match");
+        .populate({
+            path: "match",
+            populate: [
+                {
+                    path: "team1",
+                    select: "puntuacion"
+                },
+                {
+                    path: "team2",
+                    select: "puntuacion"
+                }
+            ]
+        });
 
         res.status(200).json({
             total: estadisticas.length,
