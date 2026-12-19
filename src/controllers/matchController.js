@@ -293,6 +293,99 @@ export const createMatch = async (req, res) => {
 
 };
 
+export const updateMatchStyles = async (req, res) => {
+
+    try {
+
+        const { id } = req.params;
+
+        const {
+            estiloofteam1,
+            estiloofteam2,
+            estilodefteam1,
+            estilodefteam2
+        } = req.body;
+
+        // 1. Validar ID
+        if (!mongoose.isValidObjectId(id)) {
+            return res.status(400).json({
+                error: "El ID del encuentro no es válido"
+            });
+        }
+
+        // 2. Validar estilos ofensivos
+        const estilosOfensivos = [
+            "juego_interior",
+            "juego_directo",
+            "juego_exterior",
+            "contraataque"
+        ];
+
+        if (
+            !estilosOfensivos.includes(estiloofteam1) ||
+            !estilosOfensivos.includes(estiloofteam2)
+        ) {
+            return res.status(400).json({
+                error: "Los estilos ofensivos no son válidos"
+            });
+        }
+
+        // 3. Validar estilos defensivos
+        const estilosDefensivos = [
+            "presion_alta",
+            "bloque_medio",
+            "bloque_bajo"
+        ];
+
+        if (
+            !estilosDefensivos.includes(estilodefteam1) ||
+            !estilosDefensivos.includes(estilodefteam2)
+        ) {
+            return res.status(400).json({
+                error: "Los estilos defensivos no son válidos"
+            });
+        }
+
+        // 4. Actualizar estilos
+        const matchActualizado = await matchModel.findByIdAndUpdate(
+            id,
+            {
+                $set: {
+                    estiloofteam1,
+                    estiloofteam2,
+                    estilodefteam1,
+                    estilodefteam2
+                }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        );
+
+        if (!matchActualizado) {
+            return res.status(404).json({
+                error: "No se encontró el encuentro"
+            });
+        }
+
+        return res.status(200).json({
+            mensaje: "Estilos tácticos actualizados correctamente",
+            match: matchActualizado
+        });
+
+    } catch (error) {
+
+        console.error("ERROR AL ACTUALIZAR ESTILOS:", error);
+
+        return res.status(500).json({
+            error: error.message ||
+                "Error al actualizar los estilos tácticos"
+        });
+
+    }
+
+};
 
 
 
